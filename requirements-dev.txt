@@ -1,0 +1,3 @@
+# Local development and tests only. On the Pi the apt packages from setup.sh are used.
+pillow
+psutil

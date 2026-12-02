@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="{{lang}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>{{t.cert_page_title}} · {{t.app_short_name}}</title>
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/app.css">
+</head>
+<body>
+<div class="page">
+<div class="wrap narrow">
+<header><div class="title-row"><h1>{{t.app_name}}</h1></div></header>
+
+<section class="tile">
+  <h2>{{t.cert_heading}}</h2>
+  <p>{{t.cert_intro_a}} <a href="{{https_url}}">{{https_url}}</a>
+  {{t.cert_intro_b}}</p>
+  <p><a class="button" href="/ca.crt" download="{{ca_file}}">{{t.cert_download}}</a></p>
+  <p class="sub">{{t.cert_check}}<br>
+  SHA-256 <code class="fingerprint">{{sha256}}</code><br>
+  SHA-1 <code class="fingerprint">{{sha1}}</code></p>
+</section>
+
+<section class="tile">
+  <h2>{{t.ios_title}}</h2>
+  <ol>
+    <li>{{t.ios_1_a}} <b>{{t.cert_download}}</b>{{t.ios_1_b}} <b>{{t.ios_allow}}</b>.</li>
+    <li>{{t.ios_2_a}} <b>{{t.word_settings}}</b> → <b>{{t.ios_profile}}</b> {{t.ios_2_b}} <b>{{t.ios_install}}</b>.</li>
+    <li>{{t.ios_3_a}} <b>{{t.ios_3_path}}</b> {{t.ios_3_b}} <b>{{ca_name}}</b> {{t.ios_3_c}}.</li>
+  </ol>
+</section>
+
+<section class="tile">
+  <h2>{{t.mac_title}}</h2>
+  <ol>
+    <li>{{t.mac_1_a}} <b>{{t.mac_keychain}}</b> {{t.mac_1_b}} <b>{{t.mac_login}}</b>.</li>
+    <li>{{t.mac_2_a}} <b>{{ca_name}}</b> {{t.mac_2_b}} <b>{{t.mac_trust}}</b> {{t.mac_2_c}}
+    <b>{{t.mac_when_using}}</b>: <b>{{t.mac_always_trust}}</b>. {{t.mac_2_d}}</li>
+  </ol>
+</section>
+
+<section class="tile">
+  <h2>{{t.android_title}}</h2>
+  <ol>
+    <li>{{t.android_1}}</li>
+    <li>{{t.android_2_a}} <b>{{t.word_settings}}</b> {{t.android_2_b}} <b>{{t.android_ca}}</b> {{t.android_2_c}} <b>{{t.android_anyway}}</b> {{t.android_2_d}}</li>
+    <li>{{t.restart_chrome}}</li>
+  </ol>
+</section>
+
+<section class="tile">
+  <h2>{{t.windows_title}}</h2>
+  <ol>
+    <li>{{t.win_1_a}} → <b>{{t.win_install}}</b> → <b>{{t.win_current_user}}</b>.</li>
+    <li>{{t.win_2_a}} <b>{{t.win_store_all}}</b> → <b>{{t.win_browse}}</b> →
+    <b>{{t.win_trusted_roots}}</b> → <b>{{t.win_finish}}</b>{{t.win_2_b}} <b>{{t.win_yes}}</b> {{t.win_2_c}}.</li>
+    <li>{{t.restart_chrome}}</li>
+  </ol>
+</section>
+
+<footer>{{t.footer_home_only}}</footer>
+</div>
+</div>
+</body>
+</html>

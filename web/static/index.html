@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="{{lang}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>{{t.app_short_name}}</title>
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="{{t.app_short_name}}">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#f3f4f6" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0f1318" media="(prefers-color-scheme: dark)">
+<link rel="stylesheet" href="/app.css">
+<script id="strings" type="application/json">{{strings}}</script>
+<script src="/app.js" defer></script>
+</head>
+<body>
+<div class="page">
+<div class="wrap">
+
+<header>
+  <div class="title-row">
+    <h1>{{t.app_name}}</h1>
+    <button type="button" class="icon-button" id="theme" aria-label="{{t.theme_label}}"></button>
+  </div>
+  <div class="meta">
+    <span id="clock">…</span>
+    <span class="chip" id="live"><span class="dot idle"></span><span>{{t.live_connecting}}</span></span>
+  </div>
+</header>
+
+<section class="tile pairing" id="pairing" hidden>
+  <div class="tile-head"><h2>{{t.pairing_title}}</h2><span class="chip strong" id="pairing-left"></span></div>
+  <div id="pairing-text" class="sub"></div>
+  <div class="checklist" id="pairing-list"></div>
+</section>
+
+<div class="grid">
+
+<section class="tile" id="tile-now">
+  <div class="tile-head"><h2>{{t.now_title}}</h2><span class="chips"><span class="chip ok" id="grid-free-now" hidden>{{t.grid_free_chip}}</span><span class="chip strong" id="tariff" hidden></span></span></div>
+  <div class="stale-note" id="meter-stale" hidden></div>
+  <div class="dim">
+    <div class="demand-label" id="demand-label"></div>
+    <div class="big" id="demand">–</div>
+  </div>
+  <div class="flow dim">
+    <div class="node"><div class="label">{{t.grid_title}}</div><div class="value" id="grid-w">–</div><div class="sub" id="grid-what"></div></div>
+    <svg class="arrow" id="arrow-grid" viewBox="0 0 28 20" aria-hidden="true"></svg>
+    <div class="node center"><div class="label">{{t.house_solar_label}}</div><div class="value" id="house-w">–</div><div class="sub" id="house-what"></div></div>
+    <svg class="arrow" id="arrow-bat" viewBox="0 0 28 20" aria-hidden="true"></svg>
+    <div class="node"><div class="label">{{t.batteries_title}}</div><div class="value c-battery" id="bat-w">–</div><div class="sub" id="bat-what"></div></div>
+  </div>
+</section>
+
+<section class="tile" id="tile-quarter">
+  <div class="tile-head"><h2>{{t.quarter_title}}</h2><span class="chip" id="quarter-chip"></span></div>
+  <div class="dim" style="display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap">
+    <div class="mid" id="quarter-kw">–</div>
+    <div class="sub">{{t.quarter_avg_prefix}} <b id="quarter-left" style="color: var(--text)">–</b> {{t.quarter_avg_suffix}}</div>
+  </div>
+  <div class="dim">
+    <div class="track"><div class="fill" id="quarter-fill"></div></div>
+    <div class="marks" id="quarter-marks"></div>
+  </div>
+  <div class="row"><span>{{t.room_to_peak}}</span><b id="room">–</b></div>
+  <div class="row"><span>{{t.peak_this_month}}</span><b id="peak">–</b></div>
+  <div>
+    <div class="label" style="margin-bottom: 6px">{{t.last_2h_quarters}}</div>
+    <div class="minibars" id="quarter-bars"></div>
+  </div>
+  <div>
+    <div class="row" style="margin-bottom: 6px"><span>{{t.avg_monthly_peak}}</span><b id="year-avg">–</b></div>
+    <div class="minibars" id="year-bars"></div>
+    <div class="minilabels" id="year-labels"></div>
+    <div class="sub" id="year-note"></div>
+  </div>
+</section>
+
+<section class="tile span2" id="tile-batteries">
+  <div class="tile-head"><h2>{{t.batteries_title}}</h2><span class="sub" id="bat-summary"></span></div>
+  <div class="cards" id="bat-cards"></div>
+</section>
+
+<section class="tile full" id="tile-graph">
+  <div class="tile-head">
+    <h2>{{t.grid_title}}</h2>
+    <div class="legend">
+      <span><i style="background: var(--import)"></i>{{t.word_import}}</span>
+      <span><i style="background: var(--export)"></i>{{t.word_export}}</span>
+      <span id="legend-soc"><i class="line"></i>{{t.legend_battery_charge}}</span>
+    </div>
+    <div class="tabs" role="tablist" aria-label="{{t.period_label}}">
+      <button type="button" role="tab" data-range="day" aria-selected="true">{{t.range_day}}</button>
+      <button type="button" role="tab" data-range="week" aria-selected="false">{{t.range_week}}</button>
+      <button type="button" role="tab" data-range="month" aria-selected="false">{{t.range_month}}</button>
+    </div>
+  </div>
+  <div id="graph"></div>
+</section>
+
+<section class="tile" id="tile-today">
+  <h2>{{t.today_title}}</h2>
+  <div class="stats">
+    <div><div class="label">{{t.label_import}}</div><div class="value-lg c-import" id="t-import">–</div><div class="sub" id="t-import-split"></div></div>
+    <div><div class="label">{{t.label_export}}</div><div class="value-lg c-export" id="t-export">–</div><div class="sub" id="t-export-split"></div></div>
+    <div><div class="label">{{t.label_net_from_grid}}</div><div class="value-lg" id="t-net">–</div></div>
+    <div id="t-gas-box"><div class="label">{{t.label_gas}}</div><div class="value-lg c-gas" id="t-gas">–</div></div>
+    <div id="t-free-box"><div class="label">{{t.label_off_grid}}</div><div class="value-lg c-export" id="t-free">–</div><div class="sub" id="t-free-share"></div></div>
+    <div id="t-bat-box"><div class="label">{{t.label_from_battery}}</div><div class="value-lg c-battery" id="t-bat">–</div><div class="sub" id="t-bat-split"></div></div>
+  </div>
+  <div id="today-chart"></div>
+</section>
+
+<section class="tile" id="tile-connection">
+  <div class="tile-head"><h2>{{t.connection_title}}</h2><span class="sub" id="phase-count"></span></div>
+  <div id="connection"></div>
+</section>
+
+<section class="tile" id="tile-system">
+  <div class="tile-head"><h2>{{t.system_title}}</h2><span class="chip" id="online-chip"></span></div>
+  <div class="stats" id="pi-stats"></div>
+  <div class="devices" id="devices"></div>
+</section>
+
+<section class="tile" id="tile-screen">
+  <div class="tile-head"><h2>{{t.screen_title}}</h2><span class="sub">{{t.screen_subtitle}}</span></div>
+  <button type="button" class="eink" id="eink" aria-label="{{t.show_original_colours}}">
+    <img id="eink-img" src="/frame.png" alt="{{t.screen_alt}}" width="296" height="128">
+  </button>
+  <div class="sub" id="eink-caption"></div>
+</section>
+
+</div>
+
+<footer><form method="post" action="/logout">{{t.footer_home_only}} · <button type="submit" class="link-button">{{t.sign_out}}</button></form></footer>
+</div>
+</div>
+</body>
+</html>

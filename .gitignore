@@ -1,0 +1,10 @@
+__pycache__/
+.venv/
+.DS_Store
+preview.png
+*.tmp
+# HomeWizard device tokens (secrets; live in /var/lib/einkdisplay on the Pi)
+token*
+*.crt
+*.key
+CLAUDE.local.md

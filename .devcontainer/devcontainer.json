@@ -1,0 +1,7 @@
+// Matches the target device: Python 3.11 on Debian bookworm (Raspberry Pi OS 12).
+// See https://containers.dev/guide/dockerfile for format details.
+{
+	"name": "Python 3.11",
+	"image": "mcr.microsoft.com/devcontainers/python:1-3.11-bookworm",
+	"postCreateCommand": "pip3 install --user -r requirements-dev.txt"
+}

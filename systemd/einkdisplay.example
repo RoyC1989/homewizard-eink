@@ -1,0 +1,50 @@
+# Settings for the e-ink display. Copy to /etc/default/einkdisplay on the Pi and
+# uncomment what you need; the service reads it at start (sudo systemctl restart eInkDisplay).
+# Every line is optional: the values shown are the defaults. sudo ./install.sh asks for
+# the first three and writes them here.
+
+# Language of the screen and the web dashboard: a file in lang/ (en, nl).
+#EINK_LANGUAGE=en
+
+# Country: names the meter's two tariffs (BE: day/night, NL: low/normal) and shows the
+# Belgian capacity tariff (monthly peak, quarter-hour tile) for BE. none: neither.
+#EINK_COUNTRY=none
+
+# Panel driver: 2in9_v2 (2.9" V2, sold since 2022) or 2in9 (2.9" V1, older).
+# Not sure? sudo ./install.sh --panel-test shows a test image with each.
+#EINK_PANEL=2in9_v2
+
+# Own names for devices, by the end of their device name (battery-A1B2C3 -> B2C3).
+#EINK_DEVICE_NAMES=B2C3=Garage,E5F6=Living
+
+# Usable capacity of one battery in kWh.
+#EINK_BATTERY_KWH=2.7
+
+# Seconds between screen updates, and partial updates between two full (flashing) refreshes.
+#EINK_POLL_INTERVAL=10
+#EINK_FULL_REFRESH_EVERY=180
+
+# Seconds the pairing checklist stays up for new devices.
+#EINK_PAIRING_WINDOW=600
+
+# Forget a device that has not answered for this many days, but never within this
+# many seconds after start-up (a slow network after a reboot).
+#EINK_TOKEN_MAX_AGE_DAYS=7
+#EINK_TOKEN_GRACE=1800
+
+# Web dashboard: hour summaries kept this many months; below this much free disk
+# space (MB) the oldest months are removed first. Ports of the web dashboard (HTTPS, and
+# the plain-HTTP ports that forward to it).
+#EINK_SUMMARY_KEEP_MONTHS=48
+#EINK_MIN_FREE_MB=500
+#EINKWEB_HTTPS_PORT=443
+#EINKWEB_HTTP_PORTS=80,8080
+
+# Files. The frame copy and the graph data live in RAM (/dev/shm); empty disables them.
+#EINK_FRAME_PATH=/dev/shm/einkdisplay/frame.png
+#EINK_HISTORY_PATH=/dev/shm/einkdisplay/history.json
+#EINK_TOKEN_DIR=/var/lib/einkdisplay
+#EINK_STATE_DIR=/var/lib/einkdisplay/state
+#EINK_STATE_PATH=/dev/shm/einkdisplay/state.json
+#EINK_SUMMARY_DIR=/var/lib/einkdisplay/history
+#EINK_NAMES_PATH=/var/lib/einkweb/settings.json

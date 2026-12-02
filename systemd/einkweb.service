@@ -1,0 +1,35 @@
+[Unit]
+Description=eInk Display web dashboard
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+# Optional settings (EINKWEB_HTTPS_PORT, EINKWEB_HTTP_PORTS, EINK_SUMMARY_DIR, ...), shared with the display.
+EnvironmentFile=-/etc/default/einkdisplay
+Environment=PYTHONUNBUFFERED=1
+ExecStart=/usr/bin/python3 /opt/einkweb/server.py
+Restart=always
+RestartSec=10
+# The panel comes first on a single-core Pi Zero.
+Nice=10
+MemoryMax=64M
+
+# Own user: reads the hour summaries through group einkdisplay, but not the
+# device tokens (mode 600); writes only its own folder (the device names).
+User=einkweb
+Group=einkweb
+SupplementaryGroups=einkdisplay
+NoNewPrivileges=yes
+# HTTPS on 443 and the forward on 80 need low ports; nothing else is granted.
+AmbientCapabilities=CAP_NET_BIND_SERVICE
+CapabilityBoundingSet=CAP_NET_BIND_SERVICE
+ProtectSystem=strict
+ReadWritePaths=/var/lib/einkweb
+ProtectHome=yes
+PrivateTmp=yes
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+
+[Install]
+WantedBy=multi-user.target

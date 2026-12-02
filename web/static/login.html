@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="{{lang}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>{{t.sign_in}} · {{t.app_short_name}}</title>
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="{{t.app_short_name}}">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#f3f4f6" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0f1318" media="(prefers-color-scheme: dark)">
+<link rel="stylesheet" href="/app.css">
+</head>
+<body>
+<div class="page">
+<div class="wrap narrow">
+<header><div class="title-row"><h1>{{t.app_name}}</h1></div></header>
+<form class="tile login" method="post" action="/login">
+  <h2>{{t.sign_in}}</h2>
+  <label class="label" for="password">{{t.dashboard_password}}</label>
+  <input id="password" name="password" type="password" autocomplete="current-password" required autofocus {{disabled}}>
+  <button class="button" type="submit" {{disabled}}>{{t.sign_in}}</button>
+  <div class="sub {{message_class}}">{{message}}</div>
+</form>
+<footer>{{t.footer_home_only}} · <a href="/certificaat">{{t.install_certificate_link}}</a></footer>
+</div>
+</div>
+</body>
+</html>

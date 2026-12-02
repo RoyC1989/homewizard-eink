@@ -1,0 +1,28 @@
+[Unit]
+Description=eInk Display Service
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+# notify: the app reports "ready" and sends a heartbeat every frame; without one for
+# WatchdogSec (e.g. the panel hangs) systemd restarts it.
+Type=notify
+NotifyAccess=main
+WatchdogSec=120
+# Optional settings, see einkdisplay.example
+EnvironmentFile=-/etc/default/einkdisplay
+Environment=PYTHONUNBUFFERED=1
+ExecStart=/usr/bin/python3 /opt/ePaperScreenDriver/main.py
+Restart=always
+RestartSec=10
+
+# Own user instead of root: SPI and GPIO through their groups, tokens in its state folder.
+User=einkdisplay
+Group=einkdisplay
+SupplementaryGroups=spi gpio
+NoNewPrivileges=yes
+ProtectSystem=full
+ProtectHome=yes
+
+[Install]
+WantedBy=multi-user.target

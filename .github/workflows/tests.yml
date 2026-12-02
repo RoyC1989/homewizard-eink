@@ -1,0 +1,22 @@
+name: tests
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  unittest:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        # 3.11: Raspberry Pi OS 12 (bookworm); 3.13: Raspberry Pi OS 13 (trixie)
+        python-version: ["3.11", "3.13"]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Font used by the renderer
+        run: test -f /usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf || sudo apt-get install -y fonts-dejavu-core
+      - run: pip install -r requirements-dev.txt
+      - run: python -m unittest discover -s tests -t .
