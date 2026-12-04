@@ -1,7 +1,10 @@
+import os
+import tempfile
 import unittest
+from pathlib import Path
 
 from devices import Found
-from pairing import Item, Pairing
+from pairing import Item, PairRequest, Pairing
 
 METER = Found("p1meter-0A1B2C", "10.0.0.1", "HWE-P1")
 BATTERY_A = Found("battery-A1B2C3", "10.0.0.2", "HWE-BAT")
@@ -151,6 +154,90 @@ class PairingTest(unittest.TestCase):
 
         # Then battery A is still listed as unpaired
         self.assertEqual(session.unpaired(), [BATTERY_A.name])
+
+
+class ReopenTest(unittest.TestCase):
+    def test_a_missed_window_can_be_opened_again(self):
+        # Given a window that timed out with battery A still unpaired
+        clock = Clock()
+        session = pairing(FakeStore(), [BATTERY_A], clock=clock)
+        session.tick()
+        clock.now = 700
+
+        # When pairing is asked for again
+        opened = session.reopen()
+
+        # Then the checklist is open for a full window
+        self.assertEqual((opened, session.active, session.remaining_s()), (True, True, 600))
+
+    def test_the_window_stays_closed_when_everything_is_paired(self):
+        # Given all discovered devices already have a token
+        session = pairing(FakeStore(BATTERY_A.name), [BATTERY_A])
+        session.tick()
+
+        # When pairing is asked for again
+        opened = session.reopen()
+
+        # Then the normal screen stays
+        self.assertEqual((opened, session.active), (False, False))
+
+    def test_reopening_looks_for_devices_right_away(self):
+        # Given a session that has not run a discovery yet, with battery A on the network
+        session = pairing(FakeStore(), [BATTERY_A])
+
+        # When pairing is asked for
+        session.reopen()
+
+        # Then battery A is on the checklist
+        self.assertEqual(session.items(), [Item(BATTERY_A.name, False)])
+
+
+class PairRequestTest(unittest.TestCase):
+    def setUp(self):
+        self.directory = tempfile.TemporaryDirectory()
+        self.path = Path(self.directory.name) / "pair-request"
+
+    def tearDown(self):
+        self.directory.cleanup()
+
+    def touch(self, stamp_ns):
+        self.path.write_text("1")
+        os.utime(self.path, ns=(stamp_ns, stamp_ns))
+
+    def test_a_new_request_is_taken_once(self):
+        # Given a watcher started before any request
+        request = PairRequest(self.path)
+
+        # When the web dashboard writes a request
+        self.touch(1_000)
+
+        # Then it is taken on the next check, and only then
+        self.assertEqual((request.take(), request.take()), (True, False))
+
+    def test_each_later_request_is_taken_again(self):
+        # Given a request that was already taken
+        request = PairRequest(self.path)
+        self.touch(1_000)
+        request.take()
+
+        # When a second request is written
+        self.touch(2_000)
+
+        # Then it is taken too
+        self.assertTrue(request.take())
+
+    def test_a_request_from_before_start_up_is_ignored(self):
+        # Given a request file left from before the display started
+        self.touch(1_000)
+
+        # When the watcher starts and checks
+        request = PairRequest(self.path)
+
+        # Then nothing is taken
+        self.assertFalse(request.take())
+
+    def test_without_a_path_nothing_is_ever_requested(self):
+        self.assertFalse(PairRequest(None).take())
 
 
 if __name__ == "__main__":

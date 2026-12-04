@@ -36,6 +36,11 @@ class Settings:
     min_free_mb: int  # below this much free disk space the oldest months are removed
     debug: bool
 
+    @property
+    def pair_request_path(self) -> Optional[Path]:
+        """Written by the web dashboard to open the pairing window again; next to the names file."""
+        return self.names_path.with_name("pair-request") if self.names_path else None
+
 
 def _path(value: str) -> Optional[Path]:
     return Path(value) if value else None

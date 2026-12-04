@@ -3,12 +3,14 @@
 HomeWizard v2 handshake: POST /api/user answers 403 until someone presses the
 device's button, then returns a token. While the pairing window is open, every
 unpaired device is asked once per tick, so buttons can be pressed in any order.
+A missed window can be opened again from the web dashboard (PairRequest).
 """
 import json
 import ssl
 import time
 import urllib.request
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Callable, Dict, List, Optional
 from urllib.error import HTTPError
 
@@ -90,6 +92,17 @@ class Pairing:
             if not self.unpaired():  # all checked off: show the full list a moment longer
                 self._window_until = min(self._window_until, now + self._linger_s)
 
+    def reopen(self) -> bool:
+        """Look for devices now and open the window again if any is still unpaired."""
+        now = self._clock()
+        self._run_discovery(now)
+        if not self.unpaired():
+            print("pairing asked for again, but no unpaired device was found")
+            return False
+        print(f"pairing window reopened for: {', '.join(self.unpaired())}")
+        self._window_until = now + self._window_s
+        return True
+
     def _run_discovery(self, now: float) -> None:
         self._last_discovery = now
         found = self._discover()
@@ -115,3 +128,30 @@ class Pairing:
             if token:
                 self._store.add(name, token, CLIENT_NAME)
                 print(f"paired with {name}")
+
+
+class PairRequest:
+    """The web dashboard asks for a new pairing window by writing this file.
+
+    Checking it costs one stat() per frame. A request from before start-up is not
+    taken: start-up opens the window anyway.
+    """
+
+    def __init__(self, path: Optional[Path]):
+        self._path = path
+        self._stamp = self._read()
+
+    def _read(self):
+        if self._path is None:
+            return None
+        try:
+            return self._path.stat().st_mtime_ns
+        except OSError:
+            return None
+
+    def take(self) -> bool:
+        """True once for every new request."""
+        stamp = self._read()
+        new = stamp is not None and stamp != self._stamp
+        self._stamp = stamp
+        return new

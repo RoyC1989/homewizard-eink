@@ -1,7 +1,8 @@
 #!/usr/bin/python3
 """Show HomeWizard P1 meter and battery readings on a Waveshare e-paper display.
 
-While unpaired devices are found, the screen shows a pairing checklist instead.
+While unpaired devices are found, the screen shows a pairing checklist instead
+(again when asked from the web dashboard).
 DEBUG=1 renders one frame from live data to preview.png (or the path given
 as the first argument) instead of driving the display.
 """
@@ -24,7 +25,7 @@ from display import Screen, save_frame
 from energy import battery_note, summarize
 from history import SLOT_COUNT, SLOT_S, DayBook, Health, History, Quarters, RollingAverage
 from homewizard import Reader, fetch_battery_group
-from pairing import Pairing
+from pairing import PairRequest, Pairing
 from render import HEIGHT, WIDTH, View, render, render_pairing
 from retention import TokenRetention
 from summaries import DayCounters, Hours, MonthlyLog
@@ -43,6 +44,7 @@ class App:
         self.country = country(config.country)
         self.reader = Reader(store, fetch_group=fetch_battery_group)
         self.pairing = Pairing(store, discover, window_s=config.pairing_window_s)
+        self.pair_request = PairRequest(config.pair_request_path)
         self.history = History(config.history_path)
         self.battery_trend = RollingAverage(window_s=1200)
         self.day_book = DayBook(config.state_dir / "day.json")
@@ -80,6 +82,8 @@ class App:
 
     def frame(self):
         now = time.time()
+        if self.pair_request.take():
+            self.pairing.reopen()
         self.pairing.tick()
         warnings = self._warnings()
         wifi = self._wifi_bars()

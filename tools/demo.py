@@ -4,11 +4,13 @@
     python3 tools/demo.py panels [folder]
         the panel's frame per setup, in English (no country) and Dutch (Belgium), plus
         scenes (pairing checklist, peak alert, meter gone), as PNG
-    python3 tools/demo.py web <setup> [language] [country] [port] [--pairing] [--login]
+    python3 tools/demo.py web <setup> [language] [country] [port] [--pairing|--missed] [--login]
         the dashboard with demo data (and a month of history) on https://127.0.0.1:<port>
         (default 8443), plain HTTP with the certificate page on <port>+1; without a
         password unless --login (password "demo"); --pairing shows a device waiting for
-        its button. For screenshots on this computer only (needs openssl).
+        its button, --missed one left unpaired after the window closed ("Start pairing"
+        opens the window, as the display would). For screenshots on this computer only
+        (needs openssl).
 
 Setups: home (two batteries, gas), three-phase (one battery), no-gas (two batteries, no
 gas meter), meter-only (just the P1 meter), four-batteries (the HomeWizard maximum).
@@ -196,7 +198,7 @@ def write_summaries(setup: str, folder: Path, now: float, days: int = 35) -> Non
         (folder / f"{month}.jsonl").write_text("".join(json.dumps(r, separators=(",", ":")) + "\n" for r in records))
 
 
-def write_state(setup: str, language: str, country: str, shm: Path, pairing: bool = False) -> None:
+def write_state(setup: str, language: str, country: str, shm: Path, pairing: str = "") -> None:
     """What the display service would write: live state and graph data."""
     now = time.time()
     words = texts.load(language)
@@ -212,8 +214,9 @@ def write_state(setup: str, language: str, country: str, shm: Path, pairing: boo
                  for name, reading in data.values.items()}
     quarters = [(now - now % 900 - 900 * i, 900 - 150 * i) for i in range(8, 0, -1)]
     items = [Item(METER_NAME, True), Item("battery-A1B2C3", True), Item(NEW_BATTERY, False)] if pairing else []
+    active = pairing == "open"
     payload = state.build(now, 10, data, summary, today(), battery_note(summary, summary.battery_w, words),
-                          NAMES, quarters, pairing, 420 if pairing else 0, items, [], pi, None, day_start,
+                          NAMES, quarters, active, 420 if active else 0, items, [], pi, None, day_start,
                           role_labels(words))
     shm.mkdir(parents=True, exist_ok=True)
     (shm / "state.json").write_text(json.dumps(payload))
@@ -221,14 +224,19 @@ def write_state(setup: str, language: str, country: str, shm: Path, pairing: boo
     render(view(setup, language, country, datetime.fromtimestamp(now))).save(shm / "frame.png")
 
 
-def _keep_writing(setup: str, language: str, country: str, shm: Path, pairing: bool) -> None:
-    """Fresh state every poll, as the display service does, so the page stays "live"."""
+def _keep_writing(setup: str, language: str, country: str, shm: Path, pairing: str, request: Path) -> None:
+    """Fresh state every poll, as the display service does, so the page stays "live".
+    A pairing request from the page opens the window, as on the real display."""
     while True:
-        time.sleep(10)
+        for _ in range(10):
+            time.sleep(1)
+            if pairing == "missed" and request.exists():
+                pairing = "open"
+                break
         write_state(setup, language, country, shm, pairing)
 
 
-def web(setup: str, language: str, country: str, port: int, pairing: bool = False, login: bool = False) -> None:
+def web(setup: str, language: str, country: str, port: int, pairing: str = "", login: bool = False) -> None:
     import auth
     import server
     folder = Path(tempfile.mkdtemp(prefix="einkweb-demo-"))
@@ -248,7 +256,8 @@ def web(setup: str, language: str, country: str, port: int, pairing: bool = Fals
     httpd = server.make_server(config, server.tls_context(config))
     redirect = server.make_redirect_server(config, port + 1)
     threading.Thread(target=redirect.serve_forever, daemon=True).start()
-    threading.Thread(target=_keep_writing, args=(setup, language, country, folder / "shm", pairing), daemon=True).start()
+    threading.Thread(target=_keep_writing, args=(setup, language, country, folder / "shm", pairing,
+                                                 config.pair_request_path), daemon=True).start()
     print(f"demo dashboard ({setup}, {language}, {country}) on https://127.0.0.1:{port}, "
           f"certificate page on http://127.0.0.1:{port + 1}/certificaat  (Ctrl+C stops)")
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))  # a plain kill also removes the demo folder
@@ -267,9 +276,11 @@ def main(args: List[str]) -> int:
         return 0
     flags = {arg for arg in args if arg.startswith("--")}
     args = [arg for arg in args if arg not in flags]
-    if args[:1] == ["web"] and len(args) >= 2 and args[1] in SETUPS and flags <= {"--pairing", "--login"}:
+    if (args[:1] == ["web"] and len(args) >= 2 and args[1] in SETUPS
+            and flags <= {"--pairing", "--missed", "--login"} and not {"--pairing", "--missed"} <= flags):
         language, country, port = (args[2:] + ["en", "none", "8443"][len(args) - 2:])[:3]
-        web(args[1], language, country, int(port), "--pairing" in flags, "--login" in flags)
+        pairing = "open" if "--pairing" in flags else "missed" if "--missed" in flags else ""
+        web(args[1], language, country, int(port), pairing, "--login" in flags)
         return 0
     print(__doc__, file=sys.stderr)
     return 2

@@ -87,7 +87,7 @@ History is kept as one line per hour on the SD card, for 4 years.
 ![Pairing on the dashboard](docs/images/pairing.png)
 
 **Pairing on the web:** the same checklist as on the panel, with a name field for each
-new device. Offline devices grey out with *gone since HH:MM*, and the browser tab warns
+new device; a device left unpaired after the window closed gets a *Start pairing* button. Offline devices grey out with *gone since HH:MM*, and the browser tab warns
 (*⚠ peak*) when the quarter-hour heads for a new peak.
 
 | Dark mode | Phone | Dutch |
@@ -293,8 +293,9 @@ language is added as one file.
 
 `web/` is installed to `/opt/einkweb` and runs as the systemd service `einkweb`
 (user `einkweb`). It only reads what the display writes (state, graph and frame in
-`/dev/shm`, hour summaries) and writes one file, the own device names
-(`/var/lib/einkweb/settings.json`). It never sees a token: those files stay mode 600.
+`/dev/shm`, hour summaries) and writes two small files next to each other: the own
+device names (`/var/lib/einkweb/settings.json`) and `pair-request`, which asks the
+display to open the pairing window again. It never sees a token: those files stay mode 600.
 
 | File | Role |
 |---|---|
@@ -390,7 +391,8 @@ battery appears on the network, the display shows a **checklist of all devices**
 Press the button on each unpaired device, in any order; it is checked off as soon
 as it hands out its token. The list closes 30 s after the last check, or after
 `EINK_PAIRING_WINDOW` seconds; devices still unpaired are then counted at the
-bottom of the normal screen (restart the service to try again).
+bottom of the normal screen. Missed the window? Press *Start pairing* in the Pairing
+tile of the web dashboard (it shows the devices left unpaired), or restart the service.
 
 Tokens are stored one file per device in `/var/lib/einkdisplay` (readable only by the
 service user `einkdisplay`, never in git): `{"name": "local/einkdisplay", "token": "…", "mdns": "battery-D4E5F6"}`.

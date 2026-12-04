@@ -684,22 +684,58 @@ function nameForm(d, done) {
 /* ---------- Koppelen ---------- */
 
 let pairingNamed = new Set();
+let pairingAsked = false; // "Start pairing" was pressed; waiting for the display to open the window
 
+// While the window is open: the checklist. After it closed with devices left unpaired:
+// those devices and a button that asks the display to open the window again.
 function renderPairing() {
   const pairing = live.state.pairing || {};
   const items = pairing.items || [];
+  const unpaired = items.filter((item) => !item.paired);
   const fresh = items.filter((item) => item.paired && !item.own && !pairingNamed.has(item.name) && item.name.startsWith("battery-") && pairing.active);
-  const show = pairing.active;
+  const show = pairing.active || unpaired.length > 0;
   $("pairing").hidden = !show;
   if (!show) return;
+  if (pairing.active) pairingAsked = false;
+  $("pairing-left").hidden = !pairing.active;
   setText("pairing-left", t("pairing_left", { minutes: Math.max(1, Math.round(pairing.remaining_s / 60)) }));
-  setText("pairing-text", t("pairing_text"));
+  setText("pairing-text", pairing.active ? t("pairing_text") : t("pairing_missed_text"));
+  $("pairing-start").hidden = pairing.active;
+  const button = $("pairing-start-button");
+  button.disabled = pairingAsked;
+  button.textContent = pairingAsked ? t("pairing_starting") : t("pairing_start_button");
   if (document.activeElement && document.activeElement.closest?.("#pairing-list")) return;
-  replace($("pairing-list"), items.map((item) => el("div", { class: "check" },
+  replace($("pairing-list"), (pairing.active ? items : unpaired).map((item) => el("div", { class: "check" },
     el("span", { class: "box" + (item.paired ? " done" : "") }, item.paired ? "✓" : ""),
     el("span", { style: "flex: 1; min-width: 0" }, item.own || item.label),
-    el("span", { class: "sub" }, item.paired ? t("pairing_paired") : t("pairing_waiting")),
+    el("span", { class: "sub" }, item.paired ? t("pairing_paired") : pairing.active ? t("pairing_waiting") : t("pairing_not_paired")),
     fresh.includes(item) ? nameForm({ name: item.name, own: "" }, () => { pairingNamed.add(item.name); renderPairing(); }) : null)));
+}
+
+async function startPairing() {
+  const note = $("pairing-start-note");
+  note.className = "form-note";
+  note.textContent = "";
+  pairingAsked = true;
+  renderPairing();
+  try {
+    const response = await fetch("/api/pair", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
+    if (response.status === 401) { location.href = "/login"; return; }
+    if (!response.ok) throw new Error(await response.text());
+    // the display looks for the request every poll (10 s); it opens nothing if the device is gone
+    setTimeout(() => {
+      if (!pairingAsked) return;
+      pairingAsked = false;
+      note.className = "form-note error";
+      note.textContent = t("pairing_start_no_window");
+      renderPairing();
+    }, 30000);
+  } catch (error) {
+    pairingAsked = false;
+    note.className = "form-note error";
+    note.textContent = t("pairing_start_failed", { error: error.message });
+    renderPairing();
+  }
 }
 
 /* ---------- Scherm ---------- */
@@ -782,6 +818,7 @@ document.addEventListener("DOMContentLoaded", () => {
     applyTheme();
   });
   $("eink").addEventListener("click", () => { showOriginal = !showOriginal; renderScreen(); });
+  $("pairing-start-button").addEventListener("click", startPairing);
   for (const tab of document.querySelectorAll(".tabs [data-range]")) {
     tab.addEventListener("click", () => {
       range = tab.dataset.range;

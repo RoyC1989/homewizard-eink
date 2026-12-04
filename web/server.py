@@ -2,8 +2,9 @@
 """Local web dashboard for the e-ink display: serves the page, the live state and history.
 
 Reads only files the display service writes (state, graph data and frame copy in
-/dev/shm, hour summaries on the SD card); never talks to the devices. Writes one
-file: own device names, which the display picks up by itself.
+/dev/shm, hour summaries on the SD card); never talks to the devices. Writes two
+small files the display picks up by itself: own device names, and a request to open
+the pairing window again.
 
 Only clients on the local network are answered. Requests are not logged (SD wear).
 
@@ -76,6 +77,7 @@ class Config:
         self.frame_path = shm / "frame.png"
         self.summary_dir = Path(env.get("EINK_SUMMARY_DIR", "/var/lib/einkdisplay/history"))
         self.names_path = Path(env.get("EINK_NAMES_PATH", "/var/lib/einkweb/settings.json"))
+        self.pair_request_path = self.names_path.with_name("pair-request")  # same as the display's
         self.static_dir = Path(env.get("EINKWEB_STATIC_DIR", WEB_DIR / "static"))
         # shared with the display: the language file lang/<language>.json, and the country
         self.language = env.get("EINK_LANGUAGE", "en")
@@ -305,6 +307,17 @@ class Data:
             os.replace(temporary, path)
         return True
 
+    def request_pairing(self) -> bool:
+        """Ask the display to open the pairing window again; False if nothing is left to pair."""
+        items = ((self.read_state() or {}).get("pairing") or {}).get("items") or []
+        if all(item.get("paired") for item in items):
+            return False
+        path = self.config.pair_request_path
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(f"{time.time():.0f}\n")  # the display only looks at the change time
+        os.chmod(path, 0o644)  # the display service reads it
+        return True
+
 
 class BaseHandler(BaseHTTPRequestHandler):
     server_version = "einkweb"
@@ -488,7 +501,7 @@ class Handler(BaseHandler):
             return self._redirect("/login", extra={"Set-Cookie": f"{COOKIE_NAME}=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Lax"})
         if not self._logged_in():
             return self._error(HTTPStatus.UNAUTHORIZED, "login required")
-        if route != "/api/name":
+        if route not in ("/api/name", "/api/pair"):
             return self._error(HTTPStatus.NOT_FOUND)
         if not self.headers.get("Content-Type", "").startswith("application/json"):
             return self._error(HTTPStatus.UNSUPPORTED_MEDIA_TYPE)
@@ -496,14 +509,21 @@ class Handler(BaseHandler):
         if length > 2048:
             return self._error(HTTPStatus.REQUEST_ENTITY_TOO_LARGE)
         try:
-            request = json.loads(self.rfile.read(length))
+            request = json.loads(self.rfile.read(length) or b"{}")
         except ValueError:
             return self._error(HTTPStatus.BAD_REQUEST)
+        if route == "/api/pair":
+            return self._pair()
         name = clean_name(request.get("own")) if isinstance(request, dict) else None
         if name is None:
             return self._error(HTTPStatus.BAD_REQUEST, f"naam: hoogstens {NAME_MAX_CHARS} tekens")
         if not self.data.set_name(request.get("device"), name):
             return self._error(HTTPStatus.NOT_FOUND, "onbekend apparaat")
+        self._json({"ok": True})
+
+    def _pair(self):
+        if not self.data.request_pairing():
+            return self._error(HTTPStatus.CONFLICT, "nothing to pair")
         self._json({"ok": True})
 
     def _login(self):

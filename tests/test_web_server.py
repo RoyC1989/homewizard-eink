@@ -11,6 +11,7 @@ from pathlib import Path
 from urllib.parse import urlencode
 
 import server
+import settings
 from auth import Auth, new_auth
 from server import Config, clean_name, https_url, is_local, make_redirect_server, make_server, tls_context
 
@@ -56,6 +57,7 @@ class ServerTest(unittest.TestCase):
         self.auth_path = root / "tls" / "auth.json"
         self.auth_path.write_text(json.dumps(new_auth(PASSWORD, FAST)))
         self.names_path = root / "web" / "settings.json"
+        self.pair_request_path = root / "web" / "pair-request"
         self.httpd = make_server(config_in(root))
         server.Handler.throttle.MAX_WAIT_S = 0.0
         self.cookie = Auth(self.auth_path).new_cookie()
@@ -116,6 +118,64 @@ class ServerTest(unittest.TestCase):
 
         # Then it is refused
         self.assertEqual(status, 403)
+
+    def write_pairing(self, *items):
+        state_path = Path(self.directory.name) / "shm" / "state.json"
+        state = json.loads(state_path.read_text())
+        state["pairing"] = {"active": False, "remaining_s": 0,
+                            "items": [{"name": name, "paired": paired} for name, paired in items]}
+        state_path.write_text(json.dumps(state))
+
+    def ask_pairing(self, **options):
+        return self.request("POST", "/api/pair", "{}", {"Content-Type": "application/json"}, **options)[0]
+
+    def test_pairing_can_be_started_again_for_an_unpaired_device(self):
+        # Given the display lists a battery that is not paired
+        self.write_pairing((DEVICE, False))
+
+        # When pairing is started from the web
+        status = self.ask_pairing()
+
+        # Then the request file for the display is written
+        self.assertEqual((status, self.pair_request_path.exists()), (200, True))
+
+    def test_pairing_is_not_started_when_everything_is_paired(self):
+        # Given every listed device is paired
+        self.write_pairing((DEVICE, True))
+
+        # When pairing is started from the web
+        status = self.ask_pairing()
+
+        # Then it is refused and nothing is written
+        self.assertEqual((status, self.pair_request_path.exists()), (409, False))
+
+    def test_starting_pairing_needs_the_password(self):
+        # Given an unpaired battery
+        self.write_pairing((DEVICE, False))
+
+        # When pairing is started without logging in
+        status = self.ask_pairing(logged_in=False)
+
+        # Then it is refused and nothing is written
+        self.assertEqual((status, self.pair_request_path.exists()), (401, False))
+
+    def test_another_website_cannot_start_pairing(self):
+        # Given an unpaired battery
+        self.write_pairing((DEVICE, False))
+
+        # When the request comes from a page on another origin
+        status = self.request("POST", "/api/pair", "{}",
+                              {"Content-Type": "application/json", "Origin": "https://evil.example"})[0]
+
+        # Then it is refused and nothing is written
+        self.assertEqual((status, self.pair_request_path.exists()), (403, False))
+
+    def test_the_display_watches_the_file_the_web_writes(self):
+        # Given the web and the display read the same names setting
+        names = str(Path(self.directory.name) / "web" / "settings.json")
+
+        # Then both use the same pairing request file
+        self.assertEqual(settings.load({"EINK_NAMES_PATH": names}).pair_request_path, self.pair_request_path)
 
     def test_unknown_paths_are_not_found(self):
         # Then a path outside the API gives 404
